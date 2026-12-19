@@ -404,6 +404,7 @@ const USAGE_WORDS: &[&str] = &[
     "BINARY-SHORT",
     "BINARY-LONG",
     "BINARY-DOUBLE",
+    "BINARY-LONG-LONG",
     "BINARY-C-LONG",
     "FLOAT-SHORT",
     "FLOAT-LONG",
@@ -1502,15 +1503,17 @@ impl<'a> Parser<'a> {
             "COMP-1" | "COMPUTATIONAL-1" | "COMP-2" | "COMPUTATIONAL-2" | "FLOAT-SHORT" | "FLOAT-LONG"
             | "FLOAT-EXTENDED" | "FLOAT-DECIMAL-16" | "FLOAT-DECIMAL-34" | "FLOAT-BINARY-32" | "FLOAT-BINARY-64"
             | "FLOAT-BINARY-128" => Usage::Float { word: w.to_string() },
-            "BINARY-CHAR" | "BINARY-SHORT" | "BINARY-LONG" | "BINARY-DOUBLE" | "BINARY-C-LONG" => {
+            "BINARY-CHAR" | "BINARY-SHORT" | "BINARY-LONG" | "BINARY-DOUBLE" | "BINARY-C-LONG" | "BINARY-LONG-LONG" => {
                 let signed = if self.eat("UNSIGNED") {
                     false
                 } else {
                     self.eat("SIGNED");
                     true
                 };
+                // GnuCOBOL's BINARY-LONG-LONG is another name for BINARY-DOUBLE
+                let word = if w == "BINARY-LONG-LONG" { "BINARY-DOUBLE" } else { w };
                 Usage::FixedBinary {
-                    word: w.to_string(),
+                    word: word.to_string(),
                     signed,
                 }
             }
