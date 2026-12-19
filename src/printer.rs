@@ -1395,3 +1395,44 @@ fn sort_output(s: &mut String, out: &SortOutput) {
         SortOutput::None => {}
     }
 }
+
+// ---------------------------------------------------------------- pieces
+//
+// Source-to-source tools (COBOL++, a reducer) rebuild a program around
+// pieces of the tree, so each division and each statement prints on its own.
+
+fn lines(f: impl FnOnce(&mut Out)) -> String {
+    let mut o = Out { lines: vec![] };
+    f(&mut o);
+    let mut s = o.lines.join("\n");
+    if !s.is_empty() {
+        s.push('\n');
+    }
+    s
+}
+
+/// One statement, nested bodies and scope terminator included, as
+/// free-format lines indented by `indent` spaces (no period).
+pub fn statement(st: &Statement, indent: usize) -> String {
+    lines(|o| stmt(o, st, indent))
+}
+
+/// A data description entry and everything under it.
+pub fn data_item(it: &DataItem) -> String {
+    lines(|o| item(o, it, 0))
+}
+
+/// The DATA DIVISION header and its sections (empty when there is nothing in it).
+pub fn data_division(d: &DataDivision) -> String {
+    lines(|o| data(o, d))
+}
+
+/// The ENVIRONMENT DIVISION (empty when there is nothing in it).
+pub fn environment_division(e: &Environment) -> String {
+    lines(|o| environment(o, e))
+}
+
+/// The PROCEDURE DIVISION header, declaratives and every section.
+pub fn procedure_division(pd: &ProcedureDivision) -> String {
+    lines(|o| procedure(o, pd))
+}

@@ -88,3 +88,49 @@ fn printed_programs_behave_like_the_originals() {
         std::fs::remove_dir_all(&tmp).ok();
     }
 }
+
+/// The printer's pieces put back together are the whole program as print_unit prints it.
+#[test]
+fn pieces_reassemble() {
+    use cobfront::printer;
+    'files: for p in programs() {
+        let parsed = cobfront::parse_file(&p, &[], &cobfront::Options::default()).unwrap();
+        let whole = printer::print_unit(&parsed.unit);
+        let mut s = String::from("       >>SOURCE FORMAT FREE\n");
+        for prog in &parsed.unit.programs {
+            if !prog.nested.is_empty() || prog.external_name.is_some() || !prog.attributes.is_empty() {
+                continue 'files;
+            }
+            s.push_str("IDENTIFICATION DIVISION.\n");
+            s.push_str(&format!(
+                "{} {}.\n",
+                if prog.is_function {
+                    "FUNCTION-ID."
+                } else {
+                    "PROGRAM-ID."
+                },
+                prog.name
+            ));
+            s.push_str(&printer::environment_division(&prog.environment));
+            s.push_str(&printer::data_division(&prog.data));
+            if let Some(pd) = &prog.procedure {
+                s.push_str(&printer::procedure_division(pd));
+            }
+            s.push_str(&format!(
+                "END {} {}.\n",
+                if prog.is_function { "FUNCTION" } else { "PROGRAM" },
+                prog.name
+            ));
+        }
+        assert_eq!(s, whole, "{}", p.display());
+        // and statement by statement
+        for prog in &parsed.unit.programs {
+            for st in prog.statements() {
+                assert!(!printer::statement(st, 4).trim().is_empty());
+            }
+            for it in &prog.data.working_storage {
+                assert!(printer::data_item(it).starts_with(&format!("{:02} ", it.level)));
+            }
+        }
+    }
+}
